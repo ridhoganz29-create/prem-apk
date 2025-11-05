@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gudang Aplikasi Arz.com</title>
+  <style>
+    :root{--bg:#f4f6fb;--card:#fff;--muted:#6b7280;--accent:#2563eb;--success:#25D366}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0;background:var(--bg);color:#0f172a}
+    header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px;background:transparent}
+    .brand{font-weight:800;font-size:20px}
+    main{max-width:1180px;margin:20px auto;padding:18px}
+    .section{margin-bottom:28px;padding:18px;border-radius:12px}
+    .section.murah{background:linear-gradient(180deg,#ffffff,#fbfdff)}
+    .section.menengah{background:linear-gradient(180deg,#ffffff,#f7fbff)}
+    .section.mahal{background:linear-gradient(180deg,#ffffff,#f9f6ff)}
+    .section h2{margin:0 0 12px 0;font-size:18px}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .card{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(15,23,42,0.06);display:flex;flex-direction:column}
+    .card .visual{height:140px;background:#eef2ff;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-weight:700;color:#0f172a}
+    .card .body{padding:12px;display:flex;flex-direction:column;gap:8px}
+    .meta{display:flex;justify-content:space-between;align-items:center}
+    .name{font-weight:700}
+    .price{font-weight:800;color:var(--accent)}
+    .desc{color:var(--muted);font-size:13px}
+    .actions{display:flex;gap:8px;align-items:center}
+    .btn{padding:8px 12px;border-radius:10px;border:none;cursor:pointer}
+    .btn.primary{background:var(--accent);color:#fff}
+    .btn.ghost{background:transparent;border:1px solid rgba(37,99,235,0.12);color:var(--accent)}
+
+    /* modal */
+    .modal-back{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;z-index:120}
+    .modal-back.open{display:flex}
+    .modal{width:94%;max-width:720px;background:var(--card);border-radius:12px;padding:18px;box-shadow:0 20px 60px rgba(2,6,23,0.35)}
+    .modal .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .pay-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+    .pay-item{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;border:1px solid #eef2f7;cursor:pointer}
+    .pay-item img{width:46px;height:46px;object-fit:contain}
+    .qr-wrap{margin-top:12px;border-top:1px dashed #eef2f7;padding-top:12px}
+    .qr-wrap img{max-width:220px;display:block}
+
+    /* floating WA */
+    .wa-float{position:fixed;right:18px;bottom:18px;background:var(--success);color:#fff;padding:12px 16px;border-radius:999px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(37,211,102,0.18);z-index:140;text-decoration:none}
+
+    /* responsive */
+    @media(max-width:640px){.pay-list{grid-template-columns:1fr}.card .visual{height:120px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Gudang Aplikasi </div>
+    <div class="muted"></div>
+  </header>
+
+  <main id="main">
+    <!-- sections injected by JS -->
+  </main>
+
+  <a id="waFloat" class="wa-float" href="#" target="_blank">📱 Hubungi WA</a>
+
+  <div class="modal-back" id="modalBack" role="dialog" aria-modal="true">
+    <div class="modal" id="modal">
+      <div class="top"><div id="modalTitle" style="font-weight:800"></div><button class="btn ghost" id="closeModal">Tutup</button></div>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    // ====== CONFIG ======
+    const WA_NUMBER = '6285709103951'; // ubah sesuai nomormu (format internasional tanpa +)
+    const IMAGES_PATH = '/images/'; // folder tempat logo aplikasi & qr
+    // ====== APP DATA (update img: 'images/<file>' jika ada logo) ======
+    const APPS = [
+      {id:'netflix', name:'Netflix', price:120000, img:'Netflix.png', desc:'Akun premium Netflix '},
+      {id:'spotify', name:'Spotify Premium', price:80000, img:'Spotify.jpg', desc:'Spotify bebas iklan '},
+      {id:'vidio', name:'Vidio Premium', price:70000, img:'vidio.jpg', desc:'Vidio VIP '},
+      {id:'viu', name:'Viu Premium', price:65000, img:'Viu.jpg', desc:'Viu VIP '},
+      {id:'duolingo', name:'Duolingo Plus', price:45000, img:'duo.jpg', desc:'Duolingo Plus '},
+      {id:'canva', name:'Canva Pro', price:110000, img:'Canva.jpg', desc:'Canva Pro '},
+      {id:'prime', name:'Amazon Prime', price:130000, img:'Amazon prime.jpg', desc:'Amazon Prime '},
+      {id:'disney', name:'Disney+ Hotstar', price:90000, img:'Disney.jpg', desc:'Disney+ '},
+      {id:'youtube', name:'YouTube Premium', price:85000, img:'Yt.jpg', desc:'YouTube Premium '},
+      {id:'capcut', name:'CapCut Pro', price:60000, img:'Capcut.jpg', desc:'CapCut Pro '},
+      {id:'hbo', name:'HBO GO', price:95000, img:'Hbo.jpg', desc:'HBO GO '},
+      {id:'applemusic', name:'Apple Music', price:100000, img:'apple.jpg', desc:'apple music'},
+      {id:'crunchyroll', name:'Crunchyroll Premium', price:75000, img:'crunchy.jpg', desc:'Crunchyroll '},
+      {id:'telegram', name:'Telegram Premium', price:55000, img:'tele.jpg', desc:'Telegram Premium '}
+    ];
+
+    // ====== Payment QR images (optional) ======
+    const PAYMENTS = {
+      dana: 'dana.jpg',
+      gopay:'gopay.jpg',
+      qris:'kiris.jpg'
+    };
+
+    // ====== Helpers ======
+    function rupiah(v){ return 'Rp' + Number(v).toLocaleString('id-ID'); }
+    function el(sel){ return document.querySelector(sel); }
+    function exists(src){ // quick check if image exists (attempt load)
+      return new Promise(resolve=>{
+        const img = new Image(); img.onload = ()=>resolve(true); img.onerror = ()=>resolve(false); img.src = src; 
+      });
+    }
+
+    // ====== Build sections ======
+    const main = el('#main');
+    const sections = {murah:[], menengah:[], mahal:[]};
+    APPS.forEach(a=>{
+      if(a.price < 50000) sections.murah.push(a);
+      else if(a.price <= 100000) sections.menengah.push(a);
+      else sections.mahal.push(a);
+    });
+
+    function cardHTML(app){
+      const bg = app.img? `background-image:url(${app.img});` : '';
+      const visual = app.img? `<div class="visual" style="${bg}"></div>` : `<div class="visual">${initials(app.name)}</div>`;
+      return `
+        <article class="card" data-id="${app.id}">
+          ${visual}
+          <div class="body">
+            <div class="meta"><div class="name">${app.name}</div><div class="price">${rupiah(app.price)}</div></div>
+            <div class="desc">${app.desc}</div>
+            <div class="actions"><button class="btn primary" data-action="buy" data-id="${app.id}">Beli Sekarang</button><button class="btn ghost" data-action="detail" data-id="${app.id}">Detail</button></div>
+          </div>
+        </article>`;
+    }
+
+    function initials(name){ return name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase(); }
+
+    // render sections
+    function render(){
+      main.innerHTML = '';
+      const createSection = (title,key,arr)=>{
+        const sec = document.createElement('section'); sec.className = 'section ' + key;
+        sec.innerHTML = `<h2>${title}</h2><div class="grid">${arr.map(cardHTML).join('')}</div>`;
+        main.appendChild(sec);
+      };
+      createSection('💸 Aplikasi Murah', 'murah', sections.murah);
+      createSection('💰 Aplikasi Menengah', 'menengah', sections.menengah);
+      createSection('💎 Aplikasi Mahal', 'mahal', sections.mahal);
+    }
+
+    render();
+
+    // ====== Modal logic ======
+    const modalBack = el('#modalBack'); const modal = el('#modal');
+    el('body').addEventListener('click', async e=>{
+      const buyBtn = e.target.closest('[data-action="buy"]');
+      const detailBtn = e.target.closest('[data-action="detail"]');
+      if(buyBtn){ const id = buyBtn.dataset.id; openBuyModal(id); }
+      if(detailBtn){ const id = detailBtn.dataset.id; openDetailModal(id); }
+    });
+
+    el('#closeModal').addEventListener('click', ()=>{ modalBack.classList.remove('open'); });
+
+    async function openDetailModal(id){
+      const a = APPS.find(x=>x.id===id); if(!a) return;
+      const hasImg = a.img ? await exists(a.img) : false;
+      el('#modalTitle').textContent = a.name;
+      el('#modalContent').innerHTML = `
+        <div style="display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start">
+          <div style="width:120px;height:120px;border-radius:10px;overflow:hidden;background:#eee;display:flex;align-items:center;justify-content:center">${hasImg?'<img src="'+a.img+'" style="width:100%;height:100%;object-fit:cover">':initials(a.name)}</div>
+          <div>
+            <div style="font-weight:800;margin-bottom:8px">${rupiah(a.price)}</div>
+            <div class="desc">${a.desc}</div>
+            <div style="margin-top:12px"><button class="btn primary" data-action="buy" data-id="${a.id}">Beli Sekarang</button></div>
+          </div>
+        </div>`;
+      modalBack.classList.add('open');
+    }
+
+    async function openBuyModal(id){
+      const a = APPS.find(x=>x.id===id); if(!a) return;
+      el('#modalTitle').textContent = `Beli — ${a.name}`;
+      // build payment UI
+      const danaExists = await exists(PAYMENTS.dana);
+      const gopayExists = await exists(PAYMENTS.gopay);
+      const qrisExists = await exists(PAYMENTS.qris);
+
+      el('#modalContent').innerHTML = `
+        <div style="display:flex;gap:12px;align-items:center">
+          <div style="width:88px;height:88px;border-radius:10px;overflow:hidden;background:#f3f4f6;display:flex;align-items:center;justify-content:center">${a.img?'<img src="'+a.img+'" style="width:100%;height:100%;object-fit:cover">':initials(a.name)}</div>
+          <div>
+            <div style="font-weight:800">${a.name}</div>
+            <div style="font-weight:800;margin-top:6px">${rupiah(a.price)}</div>
+            <div class="desc" style="margin-top:8px">Pilih metode pembayaran:</div>
+          </div>
+        </div>
+        <div class="pay-list" style="margin-top:12px">
+          <div class="pay-item" data-pay="dana"><img src="${danaExists?PAYMENTS.dana:''}" alt="DANA"><div>DANA</div></div>
+          <div class="pay-item" data-pay="gopay"><img src="${gopayExists?PAYMENTS.gopay:''}" alt="GoPay"><div>GoPay</div></div>
+          <div class="pay-item" data-pay="qris"><img src="${qrisExists?PAYMENTS.qris:''}" alt="QRIS"><div>QRIS</div></div>
+          <div class="pay-item" data-pay="wa"><img src="" alt="WA"><div>Hubungi WhatsApp</div></div>
+        </div>
+        <div class="qr-wrap" id="payResult"></div>
+      `;
+
+      // attach handlers
+      modalBack.classList.add('open');
+      el('#modalContent').querySelectorAll('.pay-item').forEach(item=>{
+        item.addEventListener('click', ()=>handlePaySelect(item.dataset.pay, a));
+      });
+    }
+
+    function handlePaySelect(method, app){
+      const wrap = el('#payResult'); wrap.innerHTML = '';
+      if(method === 'wa'){
+        const text = encodeURIComponent(`Halo, saya mau beli ${app.name} seharga ${rupiah(app.price)}. Mohon info langkah pembayarannya.`);
+        const a = document.createElement('a'); a.href = `https://wa.me/${WA_NUMBER}?text=${text}`; a.target='_blank'; a.className='btn primary'; a.textContent='Hubungi via WhatsApp'; wrap.appendChild(a);
+        return;
+      }
+      const imgSrc = PAYMENTS[method];
+      exists(imgSrc).then(ok=>{
+        if(ok){
+          const im = document.createElement('img'); im.src = imgSrc; im.alt = method; im.style.maxWidth='220px'; wrap.appendChild(im);
+          const p = document.createElement('div'); p.style.marginTop='10px'; p.className='muted'; p.textContent = 'Pindai QR di atas menggunakan aplikasi pembayaran kamu. Jika butuh bantuan, hubungi WA.'; wrap.appendChild(p);
+          const wa = document.createElement('a'); wa.href=`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(`Permintaan pembayaran ${method.toUpperCase()} untuk ${app.name} (${rupiah(app.price)})`)} `; wa.target='_blank'; wa.className='btn ghost'; wa.style.marginTop='10px'; wa.textContent='Butuh Bantuan? Chat WA'; wrap.appendChild(wa);
+        }else{
+          const p = document.createElement('div'); p.className='muted'; p.textContent = method.toUpperCase() + ' - QR belum tersedia. Silakan hubungi via WhatsApp untuk panduan.'; wrap.appendChild(p);
+          const wa = document.createElement('a'); wa.href=`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(`Permintaan pembayaran ${method.toUpperCase()} untuk ${app.name} (${rupiah(app.price)})`)} `; wa.target='_blank'; wa.className='btn primary'; wa.style.marginTop='10px'; wa.textContent='Hubungi WA untuk Pembayaran'; wrap.appendChild(wa);
+        }
+      });
+    }
+
+    // setup WA float
+    const waFloat = el('#waFloat'); 
+const defaultText = encodeURIComponent('Halo admin, saya ingin menanyakan daftar harga aplikasi.');
+waFloat.href = `https://wa.me/6285709103951?text=${defaultText}`;
+waFloat.textContent = '📱 Hubungi WA';085709103951
+
+  </script>
+</body>
+</html>
